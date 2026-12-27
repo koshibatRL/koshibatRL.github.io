@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Koki Shibata, ASIC designer in Tokyo</title>
+<meta name="description" content="Koki Shibata designs ASICs in Tokyo and works on running language models that don’t fit in GPU memory.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://koshibatrl.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://koshibatrl.github.io/">
+<meta property="og:title" content="Koki Shibata">
+<meta property="og:description" content="ASIC designer in Tokyo. Running language models that don’t fit in GPU memory.">
+<meta property="og:image" content="https://koshibatrl.github.io/assets/og.jpg">
+<meta property="og:image:alt" content="The name Koki Shibata under aqua water">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/host-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/surface.webp" as="image" type="image/webp">
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.className = 'wait';</script>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="water.js"></script>
+<script type="module" src="orb.js"></script>
+<script type="module" src="race.js"></script>
+</head>
+<body>
+<a class="skip" href="#work">Skip to work</a>
+
+<header class="hero" id="top">
+  <div class="pool">
+    <canvas id="water" aria-hidden="true"></canvas>
+    <h1><span>Koki</span> <span>Shibata</span></h1>
+  </div>
+  <div class="hero-line">
+    <p class="role">ASIC designer in Tokyo</p>
+    <div class="links">
+      <nav aria-label="Main">
+        <a href="#work">Work</a>
+        <a href="#papers">Papers</a>
+        <a href="https://github.com/koshibatRL">GitHub</a>
+      </nav>
+      <button type="button" class="motion" hidden>Pause motion</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="intro">
+    <p class="statement">I write RTL in SystemVerilog, and I&nbsp;work on running language models that don’t fit in GPU memory.</p>
+    <p class="aside">Master’s in electrical engineering, University of Tokyo.</p>
+  </section>
+
+  <section class="crisp" id="work" aria-labelledby="crisp-title">
+    <h2 id="crisp-title">CRISP</h2>
+    <div class="text">
+      <p class="lead">Llama 3.1 70B in FP16, on a single 16&nbsp;GB GPU.</p>
+      <p>The full weights stay in CPU memory. The CPU computes the largest input channels exactly, and the GPU covers the rest with a low-rank approximation. On one V100, decode throughput is 3.8&nbsp;times that of llama.cpp and 23&nbsp;times that of Hugging Face Accelerate offload.</p>
+      <p>The first token takes longer than with llama.cpp: 44&nbsp;s against 21&nbsp;s for a <span class="keep">128-token</span> prompt. The split itself comes from <a href="https://arxiv.org/abs/2504.19449">R-Sparse</a>.</p>
+      <p><a class="go" href="https://doi.org/10.1109/aicas69579.2026.11761569">Read the paper, AICAS&nbsp;2026</a></p>
+    </div>
+    <figure>
+      <picture>
+        <source media="(max-width: 700px)" srcset="assets/crisp-tall.svg" width="358" height="396">
+        <img src="assets/crisp.svg" width="830" height="484" loading="lazy" alt="How CRISP splits one matrix product. The largest half of the inputs goes to the CPU, which holds all 140 GB of weights and uses only the matching columns, exactly. The rest goes to the GPU, which holds two thin matrices, 6 GB, that stand in for the weights. The two results are added to give the output.">
+      </picture>
+      <figcaption>One matrix product, slowed&nbsp;down. The input is an example.</figcaption>
+    </figure>
+  </section>
+
+  <section class="dram" aria-labelledby="dram-title">
+    <h2 id="dram-title">DRAM per token</h2>
+    <div class="text">
+      <p class="lead">Reading less memory doesn’t always make a model faster.</p>
+      <p>I count the bytes that DRAM delivers while a MacBook runs a language model. In Qwen2.5-3B, drafts (tokens that a smaller model guesses and the large one checks together) cut those bytes at both <span class="keep">8 and 4 bits</span> per weight. They pay off only at 8&nbsp;bits. At 4&nbsp;bits, DRAM is not what the checks wait for.</p>
+      <p><a class="go" href="https://github.com/koshibatRL/dram-per-token">See dram-per-token on GitHub</a></p>
+    </div>
+    <figure class="race">
+      <div class="race-head">
+        <p>Read from DRAM for one answer of 64 tokens</p>
+        <button type="button" id="run" hidden>Run again</button>
+      </div>
+      <table>
+        <caption class="sr">One answer of 64 tokens from Qwen2.5-3B, generated in four ways</caption>
+        <thead class="sr"><tr><th scope="col">Weights and method</th><th scope="col">Read from DRAM</th><th scope="col">Time</th></tr></thead>
+        <tbody>
+          <tr data-gb="214" data-s="1.24"><th scope="row">8-bit</th><td class="gb"><i></i><b aria-hidden="true">214 GB</b><span class="sr">214 GB</span></td><td class="sec"><span aria-hidden="true">1.24 s</span><span class="sr">1.24 s</span></td></tr>
+          <tr class="drafts" data-gb="119" data-s="0.93"><th scope="row">8-bit with drafts</th><td class="gb"><i></i><b aria-hidden="true">119 GB</b><span class="sr">119 GB</span></td><td class="sec"><span aria-hidden="true">0.93 s</span><span class="sr">0.93 s</span></td></tr>
+          <tr data-gb="113" data-s="0.71"><th scope="row">4-bit</th><td class="gb"><i></i><b aria-hidden="true">113 GB</b><span class="sr">113 GB</span></td><td class="sec"><span aria-hidden="true">0.71 s</span><span class="sr">0.71 s</span></td></tr>
+          <tr class="drafts" data-gb="69" data-s="0.82"><th scope="row">4-bit with drafts</th><td class="gb"><i></i><b aria-hidden="true">69 GB</b><span class="sr">69 GB</span></td><td class="sec"><span aria-hidden="true">0.82 s</span><span class="sr">0.82 s</span></td></tr>
+        </tbody>
+      </table>
+      <figcaption>Qwen2.5-3B on an M2&nbsp;Pro, two drafts per check. Replayed five times slower, at each run’s average rate.</figcaption>
+    </figure>
+  </section>
+
+  <section class="orb" aria-labelledby="orb-title">
+    <div class="text">
+      <h2 id="orb-title">agent-orb</h2>
+      <p class="lead">A sphere for the terminal that ripples when my coding agents work.</p>
+      <p>Each tool call lands on it as a drop. Its color is that of a silicon nitride film on silicon, one nanometer thinner with every 1,000&nbsp;tokens the agents write. A soap bubble gets its colors the same way, from light that interferes in a thin film.</p>
+      <p><a class="go" href="https://github.com/koshibatRL/agent-orb">Get agent-orb on GitHub</a></p>
+    </div>
+    <figure>
+      <canvas id="orb" role="img" aria-label="A turning sphere drawn in text characters, colored like a thin film"></canvas>
+      <div class="film" hidden>
+        <label for="nm">Film thickness</label>
+        <output for="nm" id="nm-out"></output>
+        <input type="range" id="nm" min="0" max="300" step="1" value="262">
+      </div>
+      <button type="button" id="drop" hidden>Let a drop fall</button>
+    </figure>
+  </section>
+
+  <section class="papers" id="papers" aria-labelledby="papers-title">
+    <h2 id="papers-title">Earlier papers</h2>
+    <div class="lists">
+      <h3>First author</h3>
+      <ul>
+        <li><a href="https://doi.org/10.1109/edtm61175.2025.11041419"><span>Invertible prediction model for Si<sub>3</sub>N<sub>4</sub> wet etching</span> <span class="venue">EDTM 2025</span></a></li>
+        <li><a href="https://doi.org/10.1109/snw63608.2024.10639220"><span>Automated recipe creation for single-wafer wet etching</span> <span class="venue">SNW 2024</span></a></li>
+      </ul>
+      <h3>Second author</h3>
+      <ul>
+        <li><a href="https://doi.org/10.35848/1347-4065/ae4df6"><span>Gaussian process regression vs. a numerical model for Si<sub>3</sub>N<sub>4</sub> wet etching</span> <span class="venue">JJAP 2026</span></a></li>
+        <li><a href="https://doi.org/10.7567/ssdm.2025.a-3-05"><span>Si<sub>3</sub>N<sub>4</sub> wet etching rate prediction with small training data</span> <span class="venue">SSDM 2025</span></a></li>
+        <li><a href="https://doi.org/10.1109/imw61990.2025.11026940"><span>Bayesian neural network from random telegraph noise in 40&nbsp;nm ReRAM</span> <span class="venue">IMW 2025</span></a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a class="big" href="https://github.com/koshibatRL">github.com/<wbr>koshibatRL</a>
+  <div class="hero-line">
+    <a href="#top">Back to top</a>
+    <button type="button" class="motion" hidden>Pause motion</button>
+  </div>
+  <p class="credits">Water photographed by <a href="https://unsplash.com/photos/BRkikoNP0KQ">Sime&nbsp;Basioli</a> on Unsplash, toned</p>
+</footer>
+</body>
+</html>
