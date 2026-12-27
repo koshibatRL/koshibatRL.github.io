@@ -159,6 +159,19 @@ figcaption { color: var(--ink-soft); font-size: 15px; line-height: 1.45; margin-
 /* ── DRAM ── */
 .dram .text { grid-column: 1 / 6; }
 .race { grid-column: 7 / -1; align-self: end; }
+.tour { grid-column: 1 / -1; width: 100%; max-width: 1100px; margin-inline: auto; scroll-margin-top: 24px; }
+@media (min-width: 1100px) { .tour { grid-column: 2 / -2; } }
+.tour video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: #dbebed; }
+@media (max-width: 720px) { .tour video { aspect-ratio: 4 / 5; border-radius: 10px; } }
+.stops { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 8px; }
+.stops[hidden] { display: none; }
+.stops button { padding: 12px 0; background: none; border: 0; color: var(--mark); font-weight: 500; cursor: pointer; }
+.stops button:hover { text-decoration: underline; }
+.tour figcaption { margin-top: 8px; max-width: 46em; }
+.tour details { margin-top: 12px; color: var(--ink-soft); font-size: 15px; line-height: 1.45; }
+.tour summary { padding: 10px 0; cursor: pointer; }
+.tour ol { padding-left: 1.6em; max-width: 46em; }
+.tour li + li { margin-top: .4em; }
 .race-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 48px; font-weight: 500; }
 #run, #drop {
   flex: none;
@@ -280,6 +293,18 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
     if (isIntersecting) { near.unobserve(target); import(target.dataset.script).catch(() => { target.hidden = !target.matches('.race'); }); }
   }), { rootMargin: '1200px 0px' });
   document.querySelectorAll('[data-script]').forEach(figure => near.observe(figure));
+
+  const film = document.querySelector('.tour video'), stops = document.querySelector('.stops');
+  const narrow = matchMedia('(max-width: 720px)');
+  const fit = () => { film.poster = `assets/memory${narrow.matches ? '-tall' : ''}.webp`; };
+  fit();
+  narrow.addEventListener('change', () => { fit(); film.load(); });
+  stops.hidden = false;
+  stops.addEventListener('click', ({ target }) => {
+    if (!target.dataset.at) return;
+    film.currentTime = target.dataset.at;
+    film.play();
+  });
 </script>
 <noscript><style>.orb figure { display: none; }</style></noscript>
 </head>
@@ -336,6 +361,7 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
     <div class="text">
       <p class="lead">Reading less memory doesn’t always make a model faster.</p>
       <p>I count the bytes that DRAM delivers while a MacBook runs a language model. In <span class="keep">Qwen2.5-3B</span>, drafts (tokens that a smaller model guesses and the large one checks together) cut those bytes at both 8 and 4&nbsp;bits per weight. They pay off only at 8&nbsp;bits. At 4&nbsp;bits, DRAM is not what the checks&nbsp;wait&nbsp;for.</p>
+      <p>Larger models in llama.cpp wait for more than DRAM, too. For every token, the GPU does hundreds of small steps, and pauses after most of them. My patches merge many of these steps, and read less memory. <span class="keep">LFM2.5-8B</span> now writes 1.59&nbsp;times and <span class="keep">MiniCPM5-15B</span> 1.64&nbsp;times as fast as in llama.cpp, with about 30% less energy per&nbsp;token. That holds in my test program, which always takes the most likely next&nbsp;word.</p>
       <p><a class="go" href="https://github.com/koshibatRL/dram-per-token">See dram-per-token on GitHub</a></p>
     </div>
     <figure class="race" data-script="./race.js">
@@ -354,6 +380,43 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
         </tbody>
       </table>
       <figcaption>Qwen2.5-3B on an M2&nbsp;Pro, two drafts per check. Replayed five times slower, at each run’s average rate.</figcaption>
+    </figure>
+    <figure class="tour" id="memory">
+      <video controls playsinline muted preload="none" width="1920" height="1080" poster="assets/memory.webp" aria-describedby="tour-text">
+        <source src="assets/memory-tall.mp4" type="video/mp4" media="(max-width: 720px)">
+        <source src="assets/memory.mp4" type="video/mp4">
+        <a href="assets/memory.mp4">Watch the video</a>
+      </video>
+      <div class="stops" hidden>
+        <button type="button" data-at="0">MacBook</button>
+        <button type="button" data-at="23.9">Channels</button>
+        <button type="button" data-at="32.9">Banks</button>
+        <button type="button" data-at="44.7">Rows</button>
+        <button type="button" data-at="63.5">Pages</button>
+        <button type="button" data-at="104.9">Time per token</button>
+        <button type="button" data-at="126.7">My version</button>
+      </div>
+      <figcaption>From the MacBook into its memory and back, in about two minutes, without sound. I found out which bytes share a bank and a row by timing pairs of reads. Positions and order in the drawing are made&nbsp;up. “My version” is my test program, which always takes the most likely next&nbsp;word.</figcaption>
+      <details>
+        <summary>The text of the video</summary>
+        <ol id="tour-text">
+          <li>A language model is writing on this MacBook Pro.</li>
+          <li>1.07 GB of weights is read from memory per token, which is about a word (LFM2.5-8B-A1B, 4 bits, M2 Pro).</li>
+          <li>16 GB of DRAM sits beside the CPU and the GPU, which share it.</li>
+          <li>193 GB/s reached the GPU in my test, through 16 channels at the same time.</li>
+          <li>256 banks sit behind the channels, 16 each. Every one holds 64 MB and works on its own.</li>
+          <li>32,768 rows lie in one bank. To read from a row, the bank has to open it first.</li>
+          <li>58 ns is the extra wait when two reads need different rows of one bank (billionths of a second).</li>
+          <li>256 bytes of this row belong to one page. macOS hands out memory in pages of 16 KB.</li>
+          <li>1 KB of the row belongs to four neighboring pages. My tests could not settle what fills the rest.</li>
+          <li>64 banks hold the parts of one page, so that many can deliver it together.</li>
+          <li>95% of the speed remains when reads are shuffled over 4,096 pages. Other banks fill the gaps.</li>
+          <li>5.5 ms is what DRAM needs for one token: 1.07 GB at 193 GB/s.</li>
+          <li>9.3 ms is what the program llama.cpp takes. DRAM explains only part of the time.</li>
+          <li>Read less to shorten the DRAM part. A cleverer order of reads would save a few percent at most.</li>
+          <li>5.8 ms is what my version of llama.cpp takes. It reads 15% less, and the GPU waits less.</li>
+        </ol>
+      </details>
     </figure>
   </section>
 
