@@ -237,6 +237,13 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
   .race-head { flex-direction: column; align-items: flex-start; gap: 16px; }
   .papers li a { grid-template-columns: 1fr; }
 }
+/* in these windows the name reaches the bright top of the photo */
+@media (min-aspect-ratio: 9/4) {
+  .pool picture::after { background: linear-gradient(transparent 16%, #1f6f76b0 48%); }
+}
+@media (max-width: 700px) and (min-aspect-ratio: 3/5) {
+  .pool picture::after { background: #1f6f76b0; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
@@ -246,10 +253,11 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
 <script type="module">
   // the two figures further down take some work to set up, so each waits until the reader comes near
   const near = new IntersectionObserver(seen => seen.forEach(({ isIntersecting, target }) => {
-    if (isIntersecting) { near.unobserve(target); import(target.dataset.script); }
+    if (isIntersecting) { near.unobserve(target); import(target.dataset.script).catch(() => { target.hidden = !target.matches('.race'); }); }
   }), { rootMargin: '1200px 0px' });
   document.querySelectorAll('[data-script]').forEach(figure => near.observe(figure));
 </script>
+<noscript><style>.orb figure { display: none; }</style></noscript>
 </head>
 <body>
 <a class="skip" href="#work">Skip to work</a>
@@ -315,10 +323,10 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
         <caption class="sr">One answer of 64 tokens from Qwen2.5-3B, generated in four ways</caption>
         <thead class="sr"><tr><th scope="col">Weights and method</th><th scope="col">Read from DRAM</th><th scope="col">Time</th></tr></thead>
         <tbody>
-          <tr data-gb="214" data-s="1.24"><th scope="row">8-bit</th><td class="gb"><i></i><b aria-hidden="true">214 GB</b><span class="sr">214 GB</span></td><td class="sec"><span aria-hidden="true">1.24 s</span><span class="sr">1.24 s</span></td></tr>
-          <tr class="drafts" data-gb="119" data-s="0.93"><th scope="row">8-bit with drafts</th><td class="gb"><i></i><b aria-hidden="true">119 GB</b><span class="sr">119 GB</span></td><td class="sec"><span aria-hidden="true">0.93 s</span><span class="sr">0.93 s</span></td></tr>
-          <tr data-gb="113" data-s="0.71"><th scope="row">4-bit</th><td class="gb"><i></i><b aria-hidden="true">113 GB</b><span class="sr">113 GB</span></td><td class="sec"><span aria-hidden="true">0.71 s</span><span class="sr">0.71 s</span></td></tr>
-          <tr class="drafts" data-gb="69" data-s="0.82"><th scope="row">4-bit with drafts</th><td class="gb"><i></i><b aria-hidden="true">69 GB</b><span class="sr">69 GB</span></td><td class="sec"><span aria-hidden="true">0.82 s</span><span class="sr">0.82 s</span></td></tr>
+          <tr data-gb="214" data-s="1.24"><th scope="row">8-bit</th><td class="gb"><i style="--w:1"></i><b aria-hidden="true">214 GB</b><span class="sr">214 GB</span></td><td class="sec"><span aria-hidden="true">1.24 s</span><span class="sr">1.24 s</span></td></tr>
+          <tr class="drafts" data-gb="119" data-s="0.93"><th scope="row">8-bit with drafts</th><td class="gb"><i style="--w:.556"></i><b aria-hidden="true">119 GB</b><span class="sr">119 GB</span></td><td class="sec"><span aria-hidden="true">0.93 s</span><span class="sr">0.93 s</span></td></tr>
+          <tr data-gb="113" data-s="0.71"><th scope="row">4-bit</th><td class="gb"><i style="--w:.528"></i><b aria-hidden="true">113 GB</b><span class="sr">113 GB</span></td><td class="sec"><span aria-hidden="true">0.71 s</span><span class="sr">0.71 s</span></td></tr>
+          <tr class="drafts" data-gb="69" data-s="0.82"><th scope="row">4-bit with drafts</th><td class="gb"><i style="--w:.322"></i><b aria-hidden="true">69 GB</b><span class="sr">69 GB</span></td><td class="sec"><span aria-hidden="true">0.82 s</span><span class="sr">0.82 s</span></td></tr>
         </tbody>
       </table>
       <figcaption>Qwen2.5-3B on an M2&nbsp;Pro, two drafts per check. Replayed five times slower, at each run’s average rate.</figcaption>

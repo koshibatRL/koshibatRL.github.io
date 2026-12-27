@@ -358,6 +358,7 @@ function start(surface) {
 
 const photo = still.decode().then(() => still, () => load(still.currentSrc || still.src));
 const font = document.fonts.load('500 100px "Host Grotesk"');
+photo.catch(() => {}); font.catch(() => {});   // reported below, if the water gets that far
 const late = setTimeout(() => root.classList.remove('wait'), 900);   // a slow answer must not hold back the name
 graphics.then(chip => {
   clearTimeout(late);
