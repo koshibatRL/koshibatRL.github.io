@@ -14,7 +14,9 @@
 <meta property="og:image" content="https://koshibatrl.github.io/assets/og.jpg">
 <meta property="og:image:alt" content="The name Koki Shibata under aqua water">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preload" href="assets/fonts/host-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="motion.js">
 <script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.className = 'wait';</script>
@@ -27,12 +29,13 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --aqua: #74bcc0;      /* mean colour of the reference water; used for the water alone */
   --mark: #287c83;      /* the same hue, dark enough for marks on white; the diagram uses it too */
   --ink: #14191a;
   --ink-soft: #5a6466;
   --gutter: clamp(20px, 4vw, 64px);
+  --side: max(var(--gutter), 50% - 800px);   /* content is never wider than 1600px, and centred */
   --space: clamp(96px, 12vw, 184px);
   --ease: cubic-bezier(.16, 1, .3, 1);
 }
@@ -57,31 +60,33 @@ button { font: inherit; color: inherit; }
 .skip:focus { top: 12px; }
 
 /* ── Water ── */
-.hero { min-height: max(480px, 100svh); display: flex; flex-direction: column; }
+.hero { min-height: max(320px, 100svh); display: flex; flex-direction: column; }
 .pool {
   position: relative;
   flex: 1;
   display: flex;
   align-items: flex-end;
-  padding: 0 var(--gutter) clamp(20px, 3vw, 48px);
+  padding: 0 var(--side) clamp(20px, 2.6vw, 40px);
   background: var(--aqua);
   touch-action: pan-y;
   overflow: clip;
 }
 .pool img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 42% 50%; }
-.pool picture::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 30%, #1f6f76b0 64%); }
+.pool picture::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 40%, #1f6f76b0 74%); }
 #water { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 .water #water { visibility: visible; }
 h1 {
   position: relative;
   color: #fff;
   font-weight: 500;
-  font-size: min(18vw, 48svh);
-  line-height: .95;
+  font-size: clamp(min(56px, 17vw), 8vw, 136px);
+  line-height: 1;
   letter-spacing: -.045em;
   margin-left: -.065em;
   overflow-wrap: anywhere;
 }
+/* the water draws the name; a selection would lay straight letters over the moving ones */
+.water .pool { -webkit-user-select: none; user-select: none; }
 .water h1 { color: transparent; overflow-wrap: normal; }
 /* blank until the typing starts; shown anyway if the scripts never arrive */
 .wait h1, .wait .role { opacity: 0; animation: show 0s 5s forwards; }
@@ -93,7 +98,7 @@ nav { display: flex; flex-wrap: wrap; gap: 24px clamp(24px, 3vw, 44px); }
   align-items: baseline;
   gap: 24px;
 }
-.hero .hero-line { padding: clamp(20px, 2.2vw, 32px) var(--gutter); }
+.hero .hero-line { padding: clamp(20px, 2.2vw, 32px) var(--side); }
 .role { font-size: clamp(20px, 1.7vw, 25px); line-height: 1.2; letter-spacing: -.01em; font-weight: 500; }
 .links { display: flex; flex-wrap: wrap; gap: 24px clamp(24px, 3vw, 44px); }
 nav a, .hero-line > a, .motion { padding: 12px 0; margin: -12px 0; text-decoration: none; }
@@ -103,12 +108,13 @@ nav a:hover, .hero-line > a:hover, .motion:hover { text-decoration: underline; }
 .credits a { padding-block: 5px; }
 .keep { white-space: nowrap; }
 sub { font-size: .62em; line-height: 0; vertical-align: -.22em; }
-.caret { display: inline-block; width: 2px; height: 1em; margin-right: -2px; vertical-align: -.14em; background: currentColor; }
+.role [aria-hidden] { -webkit-user-select: none; user-select: none; }
+.caret { display: inline-block; width: 3px; height: 1.1em; margin-right: -3px; vertical-align: -.18em; background: linear-gradient(#c9f0f1, #46b3bb); }
 .caret.idle { animation: blink 1s steps(1) 3 forwards; }
 @keyframes blink { 50%, 100% { opacity: 0; } }
 
 /* ── Sections ── */
-section { padding: var(--space) var(--gutter); scroll-margin-top: 0; }
+section { padding: var(--space) var(--side); scroll-margin-top: 0; }
 h2 {
   font-weight: 500;
   font-size: clamp(46px, 6.6vw, 104px);
@@ -146,8 +152,9 @@ figcaption { color: var(--ink-soft); font-size: 15px; line-height: 1.45; margin-
 .dram h2 { grid-column: 1 / -1; }
 .crisp h2 { grid-column: 1 / 7; }
 .crisp .text { grid-column: 7 / -1; padding-top: .6em; }
-.crisp figure { grid-column: 1 / -1; }
-.crisp img { display: block; width: 100%; max-width: 1325px; height: auto; }
+.crisp figure { grid-column: 1 / -1; width: 100%; max-width: 1100px; margin-inline: auto; }
+@media (min-width: 1100px) { .crisp figure { grid-column: 2 / -2; } }
+.crisp img { display: block; width: 100%; height: auto; }
 
 /* ── DRAM ── */
 .dram .text { grid-column: 1 / 6; }
@@ -219,37 +226,54 @@ input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 
 .venue { color: var(--ink-soft); font-size: 18px; letter-spacing: 0; white-space: nowrap; }
 
 /* ── End ── */
-footer { container-type: inline-size; padding: var(--space) var(--gutter) clamp(24px, 3vw, 44px); }
-.big { font-weight: 500; font-size: 10.25cqw; line-height: 1.06; letter-spacing: -.04em; text-decoration-thickness: .045em; text-underline-offset: .14em; text-decoration-color: transparent; transition: text-decoration-color .3s var(--ease); }
+footer { padding: var(--space) var(--side) clamp(24px, 3vw, 44px); }
+.big { font-weight: 500; font-size: clamp(min(32px, 8.8vw), 6.6vw, 104px); line-height: 1.06; letter-spacing: -.04em; text-decoration-thickness: .045em; text-underline-offset: .14em; text-decoration-color: transparent; transition: text-decoration-color .3s var(--ease); }
 .big:hover { text-decoration-color: currentColor; }
+/* the water from the top shows through the letters, only under a pointer */
+@media (hover: hover) {
+  .big { text-decoration: none; background: linear-gradient(#1b6970a8 0 0), url("assets/surface.webp") 30% 30% / 130% auto; background-clip: text; -webkit-background-clip: text; transition: color .5s var(--ease), background-position 6s ease-out; }
+  .big:hover { color: transparent; background-position: 0 0, 60% 62%; }
+  @supports (transition-behavior: allow-discrete) {      /* no photo at rest, but it stays until the letters are solid again */
+    .big { background-size: 0 0; transition: color .5s var(--ease), background-position 6s ease-out, background-size 0s .5s allow-discrete; }
+    .big:hover { background-size: auto, 130% auto; transition-delay: 0s; }
+  }
+}
+@media (hover: hover) and (max-aspect-ratio: 7/10) {     /* the cut of the photo that is already here */
+  .big { background-image: linear-gradient(#1b6970a8 0 0), url("assets/surface-tall.webp"); }
+}
 footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
 
 @media (max-width: 900px) {
   .crisp h2, .crisp .text, .dram .text, .race, .orb .text, .orb figure, .papers h2, .lists { grid-column: 1 / -1; }
   .crisp .text { padding-top: 0; }
+  .orb h2 { margin-bottom: clamp(40px, 6vw, 96px); }
   .orb figure, .lists { margin-top: 56px; }
 }
 @media (max-width: 700px) {
-  h1 { font-size: 27.5vw; line-height: .88; }
-  h1 span { display: block; }
   .hero .hero-line { flex-direction: column; gap: 22px; }
   .links { justify-content: space-between; align-self: stretch; }
   .race-head { flex-direction: column; align-items: flex-start; gap: 16px; }
   .papers li a { grid-template-columns: 1fr; }
 }
-/* in these windows the name reaches the bright top of the photo */
-@media (min-aspect-ratio: 9/4) {
-  .pool picture::after { background: linear-gradient(transparent 16%, #1f6f76b0 48%); }
+@media (max-width: 389px) { nav, .links { column-gap: 16px; } }
+/* a window zoomed in so far that the name reaches the bright top of the photo */
+@media (max-width: 400px) and (max-height: 400px) { .pool picture::after { background: #1f6f76b0; } }
+@media (forced-colors: active) {
+  .race i { background: CanvasText; }
+  .race .drafts i { background: LinkText; }
+  #run, #drop { border: 1px solid; }
 }
-@media (max-width: 700px) and (min-aspect-ratio: 3/5) {
-  .pool picture::after { background: #1f6f76b0; }
+@media print {
+  #water { display: none; }
+  .water h1 { color: #fff; }
+  .pool, .race i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
 </style>
-<script type="module" src="water.js"></script>
+<script type="module" src="water.js" onerror="document.documentElement.classList.remove('wait')"></script>
 <script type="module">
   // the two figures further down take some work to set up, so each waits until the reader comes near
   const near = new IntersectionObserver(seen => seen.forEach(({ isIntersecting, target }) => {
@@ -287,7 +311,7 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
 <main>
   <section class="intro">
     <p class="statement">I write RTL in SystemVerilog, and I&nbsp;work on running language models that don’t fit in GPU memory.</p>
-    <p class="aside">Master’s in electrical engineering, University of Tokyo.</p>
+    <p class="aside">Master’s in electrical engineering, <span class="keep">University of Tokyo</span>.</p>
   </section>
 
   <section class="crisp" id="work" aria-labelledby="crisp-title">
@@ -295,13 +319,13 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
     <div class="text">
       <p class="lead">Llama 3.1 70B in FP16, on a single 16&nbsp;GB GPU.</p>
       <p>The full weights stay in CPU memory. The CPU computes the largest input channels exactly, and the GPU covers the rest with a low-rank approximation. On one V100, decode throughput is 3.8&nbsp;times that of llama.cpp and 23&nbsp;times that of Hugging Face Accelerate offload.</p>
-      <p>The first token takes longer than with llama.cpp: 44&nbsp;s against 21&nbsp;s for a <span class="keep">128-token</span> prompt. The split itself comes from <a href="https://arxiv.org/abs/2504.19449">R-Sparse</a>.</p>
+      <p>The first token takes longer than with llama.cpp: 44&nbsp;s against 21&nbsp;s for a <span class="keep">128-token</span> prompt. The split itself comes from&nbsp;<a href="https://arxiv.org/abs/2504.19449">R-Sparse</a>.</p>
       <p><a class="go" href="https://doi.org/10.1109/aicas69579.2026.11761569">Read the paper, AICAS&nbsp;2026</a></p>
     </div>
     <figure>
       <picture>
-        <source media="(max-width: 700px)" srcset="assets/crisp-tall.svg" width="358" height="396">
-        <img src="assets/crisp.svg" width="830" height="484" loading="lazy" alt="How CRISP splits one matrix product. The largest half of the inputs goes to the CPU, which holds all 140 GB of weights and uses only the matching columns, exactly. The rest goes to the GPU, which holds two thin matrices, 6 GB, that stand in for the weights. The two results are added to give the output.">
+        <source media="(max-width: 700px)" srcset="assets/crisp-tall-still.svg" width="358" height="396">
+        <img src="assets/crisp-still.svg" width="830" height="484" loading="lazy" alt="How CRISP splits one matrix product. The largest half of the inputs goes to the CPU, which holds all 140 GB of weights and uses only the matching columns, exactly. The rest goes to the GPU, which holds two thin matrices, 6 GB, that stand in for the weights. The two results are added to give the output.">
       </picture>
       <figcaption>One matrix product, slowed&nbsp;down. The input is an example.</figcaption>
     </figure>
@@ -311,7 +335,7 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
     <h2 id="dram-title">DRAM per token</h2>
     <div class="text">
       <p class="lead">Reading less memory doesn’t always make a model faster.</p>
-      <p>I count the bytes that DRAM delivers while a MacBook runs a language model. In Qwen2.5-3B, drafts (tokens that a smaller model guesses and the large one checks together) cut those bytes at both <span class="keep">8 and 4 bits</span> per weight. They pay off only at 8&nbsp;bits. At 4&nbsp;bits, DRAM is not what the checks wait for.</p>
+      <p>I count the bytes that DRAM delivers while a MacBook runs a language model. In <span class="keep">Qwen2.5-3B</span>, drafts (tokens that a smaller model guesses and the large one checks together) cut those bytes at both 8 and 4&nbsp;bits per weight. They pay off only at 8&nbsp;bits. At 4&nbsp;bits, DRAM is not what the checks&nbsp;wait&nbsp;for.</p>
       <p><a class="go" href="https://github.com/koshibatRL/dram-per-token">See dram-per-token on GitHub</a></p>
     </div>
     <figure class="race" data-script="./race.js">
@@ -337,7 +361,7 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
     <div class="text">
       <h2 id="orb-title">agent-orb</h2>
       <p class="lead">A sphere for the terminal that ripples when my coding agents work.</p>
-      <p>Each tool call lands on it as a drop. Its color is that of a silicon nitride film on silicon, one nanometer thinner with every 1,000&nbsp;tokens the agents write. A soap bubble gets its colors the same way, from light that interferes in a thin film.</p>
+      <p>Each tool call lands on it as a drop. Its color is that of a silicon nitride film on silicon, one nanometer thinner with every 1,000&nbsp;tokens the agents write. A soap bubble gets its colors the same way, from light that interferes in&nbsp;a&nbsp;thin&nbsp;film.</p>
       <p><a class="go" href="https://github.com/koshibatRL/agent-orb">Get agent-orb on GitHub</a></p>
     </div>
     <figure data-script="./orb.js">
@@ -361,7 +385,7 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
       </ul>
       <h3>Second author</h3>
       <ul>
-        <li><a href="https://doi.org/10.35848/1347-4065/ae4df6"><span>Gaussian process regression vs. a numerical model for Si<sub>3</sub>N<sub>4</sub> wet etching</span> <span class="venue">JJAP 2026</span></a></li>
+        <li><a href="https://doi.org/10.35848/1347-4065/ae4df6"><span>Gaussian process regression vs.&nbsp;a&nbsp;numerical model for Si<sub>3</sub>N<sub>4</sub> wet etching</span> <span class="venue">JJAP 2026</span></a></li>
         <li><a href="https://doi.org/10.7567/ssdm.2025.a-3-05"><span>Si<sub>3</sub>N<sub>4</sub> wet etching rate prediction with small training data</span> <span class="venue">SSDM 2025</span></a></li>
         <li><a href="https://doi.org/10.1109/imw61990.2025.11026940"><span>Bayesian neural network from random telegraph noise in 40&nbsp;nm ReRAM</span> <span class="venue">IMW 2025</span></a></li>
       </ul>

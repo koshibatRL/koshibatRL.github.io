@@ -194,8 +194,8 @@ motion.watch(on => { button.hidden = !on; });
 layout(); thickness(); draw();
 new ResizeObserver(() => { if (canvas.clientWidth !== side) { layout(); draw(); } }).observe(canvas);
 animate(canvas, (_, dt) => {
-  clock += dt; spin += dt * .22; drift += dt * .05;
+  clock += dt; spin += dt * .14; drift += dt * .035;
   drops = drops.filter(d => clock - d.born < LIFE);
-  if (clock > next) { drop([Math.random() * 1.6 - .8, -spin + Math.random() * 1.8 - .9], .75); next = clock + 2.2 + 2 * Math.random(); }
+  if (clock > next) { drop([Math.random() * 1.6 - .8, -spin + Math.random() * 1.8 - .9], .75); next = clock + 4.5 + 3 * Math.random(); }
   draw();
 });

@@ -12,13 +12,20 @@ buttons.forEach(b => {
 });
 motion.watch(on => buttons.forEach(b => { b.textContent = on ? 'Pause motion' : 'Play motion'; }));
 
-// The diagram is an animated image, so pausing it means showing the still one.
+// The diagram is an animated image. The still one stands there until the reader comes to it;
+// then the animated one plays twice and rests.
 const pictures = document.querySelectorAll('.crisp source, .crisp img');
-motion.watch(on => pictures.forEach(p => {
+let reached = false;
+const show = () => pictures.forEach(p => {
   const key = p.localName === 'img' ? 'src' : 'srcset', now = p.getAttribute(key);
-  const want = now.replace(/(-still)?\.svg$/, on ? '.svg' : '-still.svg');
+  const want = now.replace(/(-still)?\.svg$/, reached && motion.on ? '.svg' : '-still.svg');
   if (want !== now) p.setAttribute(key, want);
-}));
+});
+motion.watch(show);
+new IntersectionObserver((entries, watch) => {
+  if (!entries.some(e => e.isIntersecting)) return;
+  watch.disconnect(); reached = true; show();
+}, { threshold: .3 }).observe(document.querySelector('.crisp figure'));
 
 /** Calls frame(seconds, dt) while the element is on screen and motion is on. */
 export function animate(element, frame) {

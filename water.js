@@ -75,7 +75,7 @@ void main() {
 }`;
 
 const LIGHT = HEAD + `
-uniform sampler2D wave, swell, name, photo; uniform vec2 aspect, gridPx, swellPx, fit, focus; uniform float line;
+uniform sampler2D wave, swell, name, photo; uniform vec2 aspect, gridPx, swellPx, fit, focus; uniform float line; uniform vec4 caret; uniform vec3 lamp; uniform float em;
 vec2 slopeOf(sampler2D s, vec2 px) {
   return vec2(texture(s, uv + vec2(px.x, 0)).r - texture(s, uv - vec2(px.x, 0)).r,
               texture(s, uv + vec2(0, px.y)).r - texture(s, uv - vec2(0, px.y)).r) / (2. * px.y);
@@ -100,8 +100,17 @@ void main() {
 
   // the letters follow only the broad swell, or their edges would look torn when nobody touches the water
   vec2 broad = slopeOf(swell, swellPx * 14.);
-  vec2 n = vec2(uv.x, 1. - uv.y) + (broad * .00022 + r * .0036) * reach / aspect * vec2(1., -1.);
-  col = mix(col, vec3(1. + min(0., clamp(ring, -.35, 0.) * .25)), texture(name, n).a);
+  vec2 push = r * .0036;
+  push /= 1. + length(push) / .007;                // however hard the water is stirred, the name can be read
+  vec2 n = vec2(uv.x, 1. - uv.y) + (broad * .00022 + push) * min(1., em / .3) / aspect * vec2(1., -1.);   // small letters bend less
+
+  // the line where the next letter goes is a small lamp: what has just been typed is still aqua in its light
+  vec2 away = (vec2(uv.x, 1. - uv.y) - lamp.xy) * aspect;
+  float lit = lamp.z * exp(-dot(away, away) * 3. / (em * em));
+  col *= 1. + lit * .3 * (1. - under);             // not behind the letters, which need the contrast
+  col = mix(col, mix(vec3(1.), vec3(.72, .95, .965), lit) * (1. + min(0., clamp(ring, -.35, 0.) * .25)), texture(name, n).a);
+  vec2 from = n - caret.xy, edge = fwidth(n), bar = 1. - smoothstep(caret.zw - edge, caret.zw + edge, abs(from));
+  if (caret.z > 0.) col = mix(col, mix(vec3(1.), vec3(.4, .85, .885), smoothstep(-.7, .9, from.y / caret.w)), bar.x * bar.y);
   o = vec4(col, 1);
 }`;
 
@@ -181,8 +190,9 @@ function start(surface) {
 
   const letters = texture();
   const paper = document.createElement('canvas');
-  let W = 0, H = 0, line = .65, aspect = 1, a, b, s, drops = [], clock = 20, owed = 0, sharp = 1;
+  let W = 0, H = 0, em = .2, line = .65, aspect = 1, a, b, s, drops = [], clock = 20, owed = 0, sharp = 1;
   let keys = [], typed = Infinity;             // where each letter of the name sits, and how many are on the page
+  let caret = null, lamp = [0, 0, 0];          // centre and half size of the line being typed at, and its light
 
   // a wider letter spacing set by the reader must not push the name out of the page
   function fitName() {
@@ -200,7 +210,7 @@ function start(surface) {
     c.fillStyle = '#fff';
     const up = c.measureText('K').fontBoundingBoxAscent;
     const origin = pool.getBoundingClientRect();
-    keys = [];
+    keys = []; caret = null;
     for (const word of title.children) {
       const range = document.createRange(), text = word.firstChild;
       range.selectNodeContents(word);
@@ -209,7 +219,10 @@ function start(surface) {
       for (let i = 0; i < text.length; i++) {
         range.setStart(text, i); range.setEnd(text, i + 1);
         const k = range.getBoundingClientRect();
-        if (keys.length === typed) c.fillRect(k.left - origin.left + up * .07, base - up * .78, Math.max(3, up * .035), up * .8);
+        if (keys.length === typed) {
+          const half = Math.max(2, up * .021);
+          caret = [(k.left - origin.left + up * .07 + half) / W, (base - up * .38) / H, half / W, up * .4 / H];
+        }
         keys.push({ char: text.data[i], x: k.left - origin.left + k.width / 2, y: base - up * .33, first: i === 0 });
       }
     }
@@ -228,6 +241,7 @@ function start(surface) {
     s = target(Math.round(w * .6), Math.round(h * .6));
     sharp = scale;
     fitName();
+    em = parseFloat(getComputedStyle(title).fontSize) / H;
     line = (title.getBoundingClientRect().top - pool.getBoundingClientRect().top) / H;
     drawName(scale);
   }
@@ -259,6 +273,9 @@ function start(surface) {
       gl.uniform2f(u.fit, .95 * Math.min(1, aspect / photo.ratio), .95 * Math.min(1, photo.ratio / aspect));
       gl.uniform2f(u.focus, ...focus);
       gl.uniform1f(u.line, line);
+      gl.uniform4f(u.caret, ...(caret || [0, 0, 0, 0]));
+      gl.uniform3f(u.lamp, ...lamp);
+      gl.uniform1f(u.em, em);
       gl.uniform2f(u.aspect, aspect, 1);
       gl.uniform2f(u.gridPx, 1 / a.w, 1 / a.h);
       gl.uniform2f(u.swellPx, 1 / s.w, 1 / s.h);
@@ -296,8 +313,13 @@ function start(surface) {
     if (n < 0) rest.textContent = words;
     role.replaceChildren(whole, show);
   }
+  function shine(dt) {                               // the light glides after the line and goes out with it
+    if (!caret) { lamp[2] *= Math.exp(-dt * 2.2); return; }
+    const near = lamp[2] ? 1 - Math.exp(-dt * 13) : 1;
+    lamp = [lamp[0] + (caret[0] - lamp[0]) * near, lamp[1] + (caret[1] - lamp[1]) * near, Math.min(1, lamp[2] + dt * 3)];
+  }
   function type() {
-    if (told > words.length || clock < due) return;
+    if (told > words.length || clock < due || canvas.clientWidth !== W || canvas.clientHeight !== H) return;
     if (typed < keys.length) {
       const k = keys[typed++];
       drawName(sharp);
@@ -313,7 +335,7 @@ function start(surface) {
   motion.watch(on => {
     if (on || !a) return;
     if (told <= words.length) { typed = Infinity; tell(Infinity); drawName(sharp); }
-    drops = [];                                      // stop on calm water, not in the middle of a ripple
+    drops = []; lamp[2] = 0;                         // stop on calm water, not in the middle of a ripple
     for (const t of [a, b]) { gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb); gl.clear(gl.COLOR_BUFFER_BIT); }
     draw();
   });
@@ -337,7 +359,7 @@ function start(surface) {
 
   animate(pool, (_, dt) => {
     clock += dt; owed += dt * 120;
-    type();
+    type(); shine(dt);
     if (clock > next && clock - touched > 4) {       // a drop now and then above the name, when nobody plays
       fall(W * (.1 + .8 * Math.random()), H * line * (.15 + .5 * Math.random()), .03, -.16);
       next = clock + 5 + 5 * Math.random();
