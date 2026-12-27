@@ -13,6 +13,8 @@ STOPS = [(0, "#3a898f"), (.3, "#52a0a5"), (.58, "#74bcc0"), (.82, "#a9d7d9"), (1
 PHOTOS = {
     "surface": ("photo-1483004406427-6acb078d1f2d", (0, 0, 1, 1), 2400, .92, .8, 78),
 }
+# the part an upright screen shows, cut so that the focus stays at 42 % of the width
+UPRIGHT = (.1932, .7332)
 
 
 def rgb(code):
@@ -33,9 +35,13 @@ def main(folder):
         light = np.clip((light - lo) / (hi - lo), 0, 1) ** gamma
         toned = np.stack([np.interp(light, at, scale[:, c]) for c in range(3)], axis=-1)
         out = np.clip(toned * strength + x * (1 - strength), 0, 1)
-        path = Path(__file__).parent.parent / "assets" / f"{name}.webp"
-        Image.fromarray((out * 255).astype(np.uint8)).save(path, quality=quality, method=6)
-        print(path.name, photo.size, path.stat().st_size // 1024, "KB")
+        whole = Image.fromarray((out * 255).astype(np.uint8))
+        x0, x1 = (round(whole.width * at) for at in UPRIGHT)
+        upright = whole.crop((x0, 0, x1, whole.height)).resize((round((x1 - x0) * .8), round(whole.height * .8)), Image.LANCZOS)
+        for picture, suffix in ((whole, ""), (upright, "-tall")):
+            path = Path(__file__).parent.parent / "assets" / f"{name}{suffix}.webp"
+            picture.save(path, quality=quality, method=6)
+            print(path.name, picture.size, path.stat().st_size // 1024, "KB")
 
 
 if __name__ == "__main__":

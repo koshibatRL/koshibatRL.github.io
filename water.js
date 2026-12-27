@@ -4,10 +4,30 @@ import { motion, animate } from './motion.js';
 
 const canvas = document.getElementById('water');
 const pool = document.querySelector('.pool');
+const still = pool.querySelector('img');
 const title = document.querySelector('h1');
 const role = document.querySelector('.role');
 const root = document.documentElement;
-const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
+let gl;
+
+// Without a graphics chip the processor would have to draw the water, and merely asking for a
+// context can stop the page for seconds. So a worker asks first, and then the still photo stays.
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+const graphics = new Promise(done => {
+  if (!self.OffscreenCanvas) return done('');
+  const ask = () => {
+    let name = '';
+    try {
+      const gl = new OffscreenCanvas(1, 1).getContext('webgl2');
+      name = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info') ? 0x9246 : gl.RENDERER);
+    } catch {}
+    postMessage(name);
+  };
+  const url = URL.createObjectURL(new Blob([`(${ask})()`], { type: 'text/javascript' }));
+  const worker = new Worker(url);
+  worker.onmessage = e => { done(e.data); worker.terminate(); URL.revokeObjectURL(url); };
+  worker.onerror = () => done('');
+});
 
 const VERT = `#version 300 es
 in vec2 p; out vec2 uv;
@@ -99,6 +119,7 @@ const load = async src => {
 };
 
 function start(surface) {
+  gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
   if (!gl) return plain('no WebGL2');
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return plain('no float targets');
 
@@ -150,7 +171,13 @@ function start(surface) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     return { tex, ratio: image.naturalWidth / image.naturalHeight };
   };
-  const photo = picture(surface), focus = [.42, .5];
+  const focus = [.42, .5];
+  let photo = picture(surface), shown = still.currentSrc;
+  still.addEventListener('load', () => {             // turning a phone brings the other cut of the photo
+    if (still.currentSrc === shown) return;
+    shown = still.currentSrc;
+    gl.deleteTexture(photo.tex); photo = picture(still); draw();
+  });
 
   const letters = texture();
   const paper = document.createElement('canvas');
@@ -329,7 +356,11 @@ function start(surface) {
   canvas.addEventListener('webglcontextlost', () => plain('context lost'));
 }
 
-const again = src => load(src).catch(() => load(src));
-Promise.all([again('assets/surface.webp'), document.fonts.load('500 100px "Host Grotesk"')]).then(([surface]) => {
-  try { start(surface); } catch (e) { plain(e); }
-}, plain);
+const photo = still.decode().then(() => still, () => load(still.currentSrc || still.src));
+const font = document.fonts.load('500 100px "Host Grotesk"');
+const late = setTimeout(() => root.classList.remove('wait'), 900);   // a slow answer must not hold back the name
+graphics.then(chip => {
+  clearTimeout(late);
+  if (SOFTWARE.test(chip)) throw 'no graphics chip';
+  return Promise.all([photo, font]);
+}).then(([surface]) => start(surface)).catch(plain);
