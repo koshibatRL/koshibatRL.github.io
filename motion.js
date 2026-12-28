@@ -13,7 +13,7 @@ buttons.forEach(b => {
 motion.watch(on => buttons.forEach(b => { b.textContent = on ? 'Pause motion' : 'Play motion'; }));
 
 // The diagrams are animated images. The still one stands there until the reader comes to it;
-// then the animated one plays twice and rests.
+// then the animated one plays over and over. If it came to an end, Safari would show only that end after a reload.
 document.querySelectorAll('.crisp figure, .dram figure').forEach(figure => {
   let reached = false;
   const show = () => figure.querySelectorAll('source, img').forEach(p => {
