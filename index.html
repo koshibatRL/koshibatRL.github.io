@@ -152,24 +152,10 @@ figcaption { color: var(--ink-soft); font-size: 15px; line-height: 1.45; margin-
 .crisp, .dram { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 24px; row-gap: clamp(40px, 6vw, 96px); }
 .crisp h2, .dram h2 { grid-column: 1 / 7; }
 .crisp .text, .dram .text { grid-column: 7 / -1; padding-top: .6em; }
-.crisp figure { grid-column: 1 / -1; width: 100%; max-width: 1100px; margin-inline: auto; }
-@media (min-width: 1100px) { .crisp figure { grid-column: 2 / -2; } }
-.crisp img { display: block; width: 100%; height: auto; }
+.crisp figure, .dram figure { grid-column: 1 / -1; width: 100%; max-width: 1100px; margin-inline: auto; }
+@media (min-width: 1100px) { .crisp figure, .dram figure { grid-column: 2 / -2; } }
+.crisp img, .dram img { display: block; width: 100%; height: auto; }
 
-/* ── DRAM ── */
-.tour { grid-column: 1 / -1; width: 100%; max-width: 1100px; margin-inline: auto; scroll-margin-top: 24px; }
-@media (min-width: 1100px) { .tour { grid-column: 2 / -2; } }
-.tour video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 14px; background: #dbebed; }
-@media (max-width: 720px) { .tour video { aspect-ratio: 4 / 5; border-radius: 10px; } }
-.stops { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 8px; }
-.stops[hidden] { display: none; }
-.stops button { padding: 12px 0; background: none; border: 0; color: var(--mark); font-weight: 500; cursor: pointer; }
-.stops button:hover { text-decoration: underline; }
-.tour figcaption { margin-top: 8px; max-width: 46em; }
-.tour details { margin-top: 12px; color: var(--ink-soft); font-size: 15px; line-height: 1.45; }
-.tour summary { padding: 12px 0; cursor: pointer; }
-.tour ol { padding-left: 1.6em; max-width: 46em; }
-.tour li + li { margin-top: .4em; }
 #drop {
   min-height: 48px;
   padding: 0 24px;
@@ -277,17 +263,6 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
   }), { rootMargin: '1200px 0px' });
   document.querySelectorAll('[data-script]').forEach(figure => near.observe(figure));
 
-  const film = document.querySelector('.tour video'), stops = document.querySelector('.stops');
-  const narrow = matchMedia('(max-width: 720px)');
-  const fit = () => { film.poster = `assets/memory${narrow.matches ? '-tall' : ''}.webp`; };
-  fit();
-  narrow.addEventListener('change', () => { fit(); film.load(); });
-  stops.hidden = false;
-  stops.addEventListener('click', ({ target }) => {
-    if (!target.dataset.at) return;
-    film.currentTime = target.dataset.at;
-    film.play();
-  });
 </script>
 <noscript><style>.orb figure { display: none; }</style></noscript>
 </head>
@@ -343,46 +318,18 @@ footer .hero-line { margin-top: clamp(56px, 8vw, 120px); }
     <h2 id="dram-title">DRAM per token</h2>
     <div class="text">
       <p class="lead"><span class="phrase">Decoding on a MacBook,</span> <span class="phrase">1.6 times as fast as llama.cpp.</span></p>
-      <p>To write one token, <span class="keep">LFM2.5-8B</span> reads 1.07&nbsp;GB of weights. At full speed, the memory of my MacBook delivers them in about 5.5&nbsp;ms, but llama.cpp takes 9.3&nbsp;ms. My patches make it 5.8&nbsp;ms: the GPU waits less often, and a token reads 15%&nbsp;less.</p>
-      <p>I measured two mixture-of-experts models in my own test program, which always picks the most likely token. In llama-server, the gain is almost as large. With tokens drawn at random, a small trial still gave 1.3 to 1.5&nbsp;times.</p>
+      <p>To write one token, <span class="keep">LFM2.5-8B-A1B</span> reads 1.07&nbsp;GB of its weights. The memory (DRAM) of my MacBook could deliver them in about 5.5&nbsp;ms, but llama.cpp takes 9.3&nbsp;ms. With my patches, it takes 5.8&nbsp;ms.</p>
+      <p>Small operations join the large matrix products, so the GPU waits less often. And a small table stands in for the output matrix, so one read of the real matrix checks eight tokens at once. These two changes bring about two thirds of the gain; faster kernels and a CPU core that stays awake bring the&nbsp;rest.</p>
+      <p>The patches are for this model and <span class="keep">MiniCPM5-15B-A2.5B</span>, which gains as much, and for picking the most likely token every time. With tokens drawn at random, a small trial still gave 1.3 to 1.5&nbsp;times. The answers differ slightly from those of llama.cpp because of&nbsp;rounding.</p>
+      <p>Most of the single ideas were known; <a href="https://github.com/koshibatRL/dram-per-token/blob/main/docs/report.md#eight-tokens-in-a-row">the report</a> says where they come from. I have not found this way to check eight tokens at once&nbsp;elsewhere.</p>
       <p><a class="go" href="https://github.com/koshibatRL/dram-per-token">See dram-per-token on GitHub</a></p>
     </div>
-    <figure class="tour" id="memory">
-      <video controls playsinline muted preload="none" width="1920" height="1080" poster="assets/memory.webp" aria-label="From a MacBook into its memory and back, two minutes, silent" aria-describedby="tour-text">
-        <source src="assets/memory-tall.mp4" type="video/mp4" media="(max-width: 720px)">
-        <source src="assets/memory.mp4" type="video/mp4">
-        <a href="assets/memory.mp4">Watch the video</a>
-      </video>
-      <div class="stops" hidden>
-        <button type="button" data-at="0">MacBook</button>
-        <button type="button" data-at="23.9">Channels</button>
-        <button type="button" data-at="32.9">Banks</button>
-        <button type="button" data-at="44.7">Rows</button>
-        <button type="button" data-at="63.5">Pages</button>
-        <button type="button" data-at="104.9">Time per token</button>
-        <button type="button" data-at="126.7">My patches</button>
-      </div>
-      <figcaption>Two minutes, silent: from the MacBook into its memory and back. I found the banks and rows by timing pairs of reads. The layout is&nbsp;schematic.</figcaption>
-      <details>
-        <summary>The text of the video</summary>
-        <ol id="tour-text">
-          <li>A language model is writing on this MacBook Pro.</li>
-          <li>1.07 GB of weights is read from memory per token, which is about a word (LFM2.5-8B-A1B, 4 bits, M2 Pro).</li>
-          <li>16 GB of DRAM sits beside the CPU and the GPU, which share it.</li>
-          <li>193 GB/s reached the GPU in my test, through 16 channels at the same time.</li>
-          <li>256 banks sit behind the channels, 16 each. Every one holds 64 MB and works on its own.</li>
-          <li>32,768 rows lie in one bank. To read from a row, the bank has to open it first.</li>
-          <li>58 ns is the extra wait when two reads need different rows of one bank (billionths of a second).</li>
-          <li>256 bytes of this row belong to one page. macOS hands out memory in pages of 16 KB.</li>
-          <li>1 KB of the row belongs to four neighboring pages. My tests could not settle what fills the rest.</li>
-          <li>64 banks hold the parts of one page, so that many can deliver it together.</li>
-          <li>95% of the speed remains when reads are shuffled over 4,096 pages. Other banks fill the gaps.</li>
-          <li>5.5 ms is what DRAM needs for one token: 1.07 GB at 193 GB/s.</li>
-          <li>9.3 ms is what the program llama.cpp takes. DRAM explains only part of the time.</li>
-          <li>Read less to shorten the DRAM part. A cleverer order of reads would save a few percent at most.</li>
-          <li>5.8 ms is what my version of llama.cpp takes. It reads 15% less, and the GPU waits less.</li>
-        </ol>
-      </details>
+    <figure id="how">
+      <picture>
+        <source media="(max-width: 700px)" srcset="assets/how-tall-still.svg" width="358" height="874">
+        <img src="assets/how-still.svg" width="830" height="476" loading="lazy" alt="What the patches change in LFM2.5-8B-A1B. First, the GPU waits less: small operations join the large matrix products, so there are 149 instead of 387 waits per token. Second, a token reads less, 0.91 instead of 1.07 GB: a small table stands in for the output matrix, a fifth of what a token reads, and after eight tokens, one read of the real matrix checks them all. The rest of the model is read for every token as before. The time per token falls from 9.3 ms in llama.cpp to 8.2 ms with faster kernels and a CPU core that stays awake, to 6.9 ms with merged operations, and to 5.8 ms with eight tokens in a row: 172 instead of 108 tokens per second, 1.6 times as fast.">
+      </picture>
+      <figcaption>The panels are schematic; the times per token are measured. In the bars, gray is about the least time that memory needs, and teal is everything&nbsp;else.</figcaption>
     </figure>
   </section>
 

@@ -129,7 +129,7 @@ MOVES = [
     (97.6, 100.8, "laptop"),
 ]
 # (second of the story, how long it stands still there): time to read
-HOLDS = [(3.9, 0.5), (11.6, 1.6), (26.4, 0.8), (56.2, 0.8), (113.0, 1.0)]
+HOLDS = [(3.2, 0.5), (11.4, 1.6), (26.4, 0.8), (56.0, 0.8), (112.6, 1.0)]
 END = 136.0
 # ms per token: DRAM alone, llama.cpp, my version and what DRAM needs for that
 DRAM_MS, THEIRS, MINE, MINE_DRAM = 5.5, 9.3, 5.8, 4.7
@@ -249,6 +249,9 @@ DEPTHS = [
     (75.4, 26),
     (79.4, 0),
 ]
+LEAVE = 0.7  # seconds in which a text goes
+for beat in BEATS:  # a text that stopped halfway would seem to stutter
+    assert not any(beat.end - LEAVE < at < beat.end for at, _ in HOLDS), beat
 MARKS = [(0, "16 GB", "DRAM"), (8, "64 MB", "bank"), (23, "2 KB", "row"), (26, "256 B", "part")]
 WRITTEN = "Tokyo is the capital of Japan. It has about 14 million people."
 TYPED = WRITTEN.split(" ")
@@ -258,6 +261,12 @@ TYPING = (1.4, 0.78)  # the first word, and the time between words
 def ease(t: float) -> float:
     t = min(1.0, max(0.0, t))
     return t * t * t * (t * (6 * t - 15) + 10)
+
+
+def fade(t: float) -> float:
+    """For words that only change their strength: slower in the middle than `ease`."""
+    t = min(1.0, max(0.0, t))
+    return t * t * (3 - 2 * t)
 
 
 def late(part: float) -> float:
@@ -493,12 +502,12 @@ def display(f: Frame, inner: Box, alpha: float) -> None:
         x, y, shown = left, top + 50, 0
         for k, word in enumerate(TYPED):
             start = TYPING[0] + k * TYPING[1]
-            if now >= start:
+            if f.clock >= start:  # the waits are for the reader, the model writes on
                 shown = k + 1
             width = font(54 * f.scale, 500).getlength(word + " ") / f.scale
             if x + width > left + inner[2] * f.cam.zoom - 80:
                 x, y = left, y + 68
-            f.words(x, y, word, 54, FOAM, writing * ease((now - start) / 0.2))
+            f.words(x, y, word, 54, FOAM, writing * ease((f.clock - start) / 0.2))
             x += width
         read = f"{shown * 1.07:.1f} GB read so far"
         bottom = f.at(0, inner[1] + inner[3])[1] - 36
@@ -700,7 +709,7 @@ def traffic(f: Frame) -> None:
             seen = steady * min(1, part * 8, (1 - part) * 5)
             f.box((start + (end - start) * part, y - 2.2, 8, 4.4), FOAM, 1.4, seen)
     for k in range(len(TYPED)):  # for every word, a read of the weights
-        part = (now - TYPING[0] + 0.62 - k * TYPING[1]) / 0.6
+        part = (f.clock - TYPING[0] + 0.62 - k * TYPING[1]) / 0.6
         if 0 < part < 1:
             for channel in range(1, CHANNELS, 3):
                 y, at = bank_box(channel, 0)[1] + BANK[1] / 2, start + (DIE[0] + 200 - start) * part
@@ -773,7 +782,7 @@ def text(f: Frame) -> None:
     for beat in BEATS:
         if not beat.start <= f.now <= beat.end:
             continue
-        out = ease((beat.end - f.now) / 0.35)
+        out = fade((beat.end - f.now) / LEAVE)
 
         def come(after: float, start: float = beat.start) -> float:
             return ease((f.now - start - after) / 0.6)
